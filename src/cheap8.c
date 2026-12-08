@@ -1,4 +1,5 @@
 #include "cheap8.h"
+#include <stdbool.h>
 
 const uint8_t IBM_LOGO_ROM[] = {
     0x00, 0xe0, 0xa2, 0x2a, 0x60, 0x0c, 0x61, 0x08, 0xd0, 0x1f, 0x70, 0x09,
@@ -14,11 +15,99 @@ const uint8_t IBM_LOGO_ROM[] = {
     0x00, 0x80, 0x00, 0x80, 0x00, 0x80, 0x00, 0x80, 0x00, 0xe0, 0x00, 0xe0,
 };
 
+void Chip8_Cycle(Memory_ship8 *mem, Registers *regs,
+                 bool display[SCREEN_TALL][SCREEN_WIDE]) {}
+
+void RenderDisplay(SDL_Renderer *renderer,
+                   bool display[SCREEN_TALL][SCREEN_WIDE]) {
+  SDL_SetRenderDrawColor(renderer, 15, 15, 15, 255);
+  SDL_RenderClear(renderer);
+
+  // 2. Set the "ON" color (1 = White)
+  SDL_SetRenderDrawColor(renderer, 240, 240, 240, 255);
+
+  SDL_Rect pixelRect = {0, 0, SCALE, SCALE};
+
+  for (int y = 0; y < SCREEN_TALL; y++) {
+    for (int x = 0; x < SCREEN_WIDE; x++) {
+      if (display[y][x] != false) {
+        pixelRect.x = x * SCALE;
+        pixelRect.y = y * SCALE;
+        SDL_RenderFillRect(renderer, &pixelRect);
+      }
+    }
+  }
+}
+
 int main(int argc, char **argv) {
+  SDL_Init(SDL_INIT_VIDEO);
+
+  SDL_Window *window = SDL_CreateWindow(
+      "Chip-8", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+      SCREEN_WIDE * SCALE, SCREEN_TALL * SCALE, SDL_WINDOW_SHOWN);
+  SDL_Renderer *renderer =
+      SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
+
+  bool screen[SCREEN_TALL][SCREEN_WIDE] = {false};
+
   Memory_ship8 mem;
   Registers regs;
-  Screen_t screen;
 
   mem_init(&mem);
   mem_load(&mem, IBM_LOGO_ROM, sizeof(IBM_LOGO_ROM));
+
+  bool running = true;
+  SDL_Event event;
+
+  const double cpu_step = 1.0 / CPU_HZ;     // ~0.001428 seconds per instruction
+  const double timer_step = 1.0 / TIMER_HZ; // ~0.016667 seconds per frame/tick
+
+  uint64_t perf_freq = SDL_GetPerformanceFrequency();
+  uint64_t last_time = SDL_GetPerformanceCounter();
+
+  double cpu_accumulator = 0.0;
+  double timer_accumulator = 0.0;
+
+  while (running) {
+    uint64_t current_time = SDL_GetPerformanceCounter();
+    double delta_time = (double)(current_time - last_time) / (double)perf_freq;
+    last_time = current_time;
+
+    if (delta_time > 0.25) {
+      delta_time = 0.25;
+    }
+
+    cpu_accumulator += delta_time;
+    timer_accumulator += delta_time;
+
+    while (SDL_PollEvent(&event)) {
+      if (event.type == SDL_QUIT) {
+        running = false;
+      }
+    }
+
+    while (cpu_accumulator >= cpu_step) {
+      Chip8_Cycle(&mem, &regs, screen);
+      cpu_accumulator -= cpu_step;
+    }
+
+    while (timer_accumulator >= timer_step) {
+      if (mem.delayTimer > 0)
+        mem.delayTimer--;
+      if (mem.soundTimer > 0)
+        mem.soundTimer--;
+
+      RenderDisplay(renderer, screen);
+      SDL_RenderPresent(renderer);
+
+      timer_accumulator -= timer_step;
+    }
+
+    SDL_Delay(1);
+  }
+
+  SDL_DestroyRenderer(renderer);
+  SDL_DestroyWindow(window);
+  SDL_Quit();
+  return 0;
 }

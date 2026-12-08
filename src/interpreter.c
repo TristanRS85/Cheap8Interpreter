@@ -60,7 +60,8 @@ void mem_init(Memory_ship8 *m) {
   }
 }
 
-void decode_exec(Memory_ship8 *m, Registers *r, Screen_t *s, uint16_t instr) {
+void decode_exec(Memory_ship8 *m, Registers *r,
+                 bool display[SCREEN_TALL][SCREEN_WIDE], uint16_t instr) {
   uint8_t type = instr >> 12;
   uint8_t X = (instr << 4) >> 12;
   uint8_t Y = (instr << 8) >> 12;

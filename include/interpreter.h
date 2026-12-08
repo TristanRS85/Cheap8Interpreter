@@ -11,6 +11,7 @@
 #define SCREEN_TALL 32
 #define NUM_REGISTERS 16
 #define START_ADDRESS 0x200
+#define SCALE 15
 
 /*
     Header files needed by interpreter.c
@@ -39,10 +40,6 @@ typedef struct {
   uint16_t I;
   uint8_t V[NUM_REGISTERS];
 } Registers;
-
-typedef struct {
-  bool screen[SCREEN_TALL][SCREEN_WIDE];
-} Screen_t;
 
 /*
     All function implemented by interpreter.c
