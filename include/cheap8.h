@@ -9,6 +9,7 @@
     Header files needed by cheap8.c
 */
 
+#include "interpreter.h"
 #include <stdio.h>
 
 /*
