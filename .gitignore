@@ -1,2 +1,2 @@
-./build/*.o
-./cheap8
+cheap8
+/build
