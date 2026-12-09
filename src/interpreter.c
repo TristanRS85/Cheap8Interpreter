@@ -82,17 +82,20 @@ void decode_exec(Memory_ship8 *m, Registers *r,
   switch (type) {
   case 0x0000:
     switch (NNN) {
-    case 0x00EE:
+    case 0x00EE: // Return
+      m->pc = pop(m);
       break;
-    case 0x00E0:
+    case 0x00E0: // Clear screen
       clear_screen(display);
       break;
     }
     break;
-  case 0x0001:
+  case 0x0001: // Jump
     m->pc = NNN;
     break;
-  case 0x0002:
+  case 0x0002: // Call subroutine
+    push(m, m->pc);
+    m->pc = NNN;
     break;
   case 0x0003:
     break;
