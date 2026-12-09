@@ -239,6 +239,29 @@ void decode_exec(Memory_ship8 *m, Registers *r,
     }
     break;
   case 0x000F:
+    switch (NN) {
+    case 0x0007: // Sets VX to the current value of the delay timer
+      r->V[X] = m->delayTimer;
+      break;
+    case 0x0015: // Sets the delay timer to the value in VX
+      m->delayTimer = r->V[X];
+      break;
+    case 0x0018: // Sets the sound timer to the value in VX
+      m->soundTimer = r->V[X];
+      break;
+    case 0x001E:
+      break;
+    case 0x000A:
+      break;
+    case 0x0029:
+      break;
+    case 0x0033:
+      break;
+    case 0x0055:
+      break;
+    case 0x0065:
+      break;
+    }
     break;
   }
 }

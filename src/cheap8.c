@@ -40,6 +40,20 @@ void RenderDisplay(SDL_Renderer *renderer,
   }
 }
 
+static void audio_callback(void *userdata, Uint8 *stream, int len) {
+  BeepState *b = (BeepState *)userdata;
+  int16_t *out = (int16_t *)stream;
+  int samples = len / sizeof(int16_t);
+  double step = BEEP_FREQ / AUDIO_RATE;
+
+  for (int i = 0; i < samples; i++) {
+    out[i] = (b->phase < 0.5) ? BEEP_VOLUME : -BEEP_VOLUME; // square wave
+    b->phase += step;
+    if (b->phase >= 1.0)
+      b->phase -= 1.0;
+  }
+}
+
 void update_keypad(bool keypad[16]) {
   const Uint8 *state = SDL_GetKeyboardState(NULL);
   for (int i = 0; i < 16; i++) {
@@ -48,7 +62,22 @@ void update_keypad(bool keypad[16]) {
 }
 
 int main(int argc, char **argv) {
-  SDL_Init(SDL_INIT_VIDEO);
+  SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO);
+
+  BeepState beep = {0};
+
+  SDL_AudioSpec want = {0}, have;
+  want.freq = AUDIO_RATE;
+  want.format = AUDIO_S16SYS;
+  want.channels = 1;
+  want.samples = 512;
+  want.callback = audio_callback;
+  want.userdata = &beep;
+
+  SDL_AudioDeviceID audio = SDL_OpenAudioDevice(NULL, 0, &want, &have, 0);
+  if (audio == 0) {
+    SDL_Log("Audio init failed: %s", SDL_GetError());
+  }
 
   SDL_Window *window = SDL_CreateWindow(
       "Chip-8", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
@@ -61,7 +90,7 @@ int main(int argc, char **argv) {
   Memory_ship8 mem;
   Registers regs = {0};
   mem.shift_option = ORIGINAL;
-  bool keypad[16];
+  bool keypad[16] = {false};
 
   mem_init(&mem);
   mem_load(&mem, IBM_LOGO_ROM, sizeof(IBM_LOGO_ROM));
@@ -94,8 +123,8 @@ int main(int argc, char **argv) {
       if (event.type == SDL_QUIT) {
         running = false;
       }
-      update_keypad(keypad);
     }
+    update_keypad(keypad);
 
     while (cpu_accumulator >= cpu_step) {
       Chip8_Cycle(&mem, &regs, screen, keypad);
@@ -103,10 +132,15 @@ int main(int argc, char **argv) {
     }
 
     while (timer_accumulator >= timer_step) {
-      if (mem.delayTimer > 0)
+      if (mem.delayTimer > 0) {
         mem.delayTimer--;
-      if (mem.soundTimer > 0)
+      }
+      if (mem.soundTimer > 0) {
         mem.soundTimer--;
+      }
+      if (audio) {
+        SDL_PauseAudioDevice(audio, mem.soundTimer == 0);
+      }
 
       RenderDisplay(renderer, screen);
       SDL_RenderPresent(renderer);
@@ -117,6 +151,9 @@ int main(int argc, char **argv) {
     SDL_Delay(1);
   }
 
+  if (audio) {
+    SDL_CloseAudioDevice(audio);
+  }
   SDL_DestroyRenderer(renderer);
   SDL_DestroyWindow(window);
   SDL_Quit();
