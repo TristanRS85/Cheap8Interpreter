@@ -54,6 +54,7 @@ int main(int argc, char **argv) {
 
   Memory_ship8 mem;
   Registers regs = {0};
+  mem.shift_option = ORIGINAL;
 
   mem_init(&mem);
   mem_load(&mem, IBM_LOGO_ROM, sizeof(IBM_LOGO_ROM));

@@ -26,6 +26,7 @@
 /*
     Structure needed by interpreter.c
 */
+typedef enum { MODERN, ORIGINAL } Type_shift_option;
 
 typedef struct {
   uint8_t mem[MEM_SIZE];
@@ -34,6 +35,7 @@ typedef struct {
   uint8_t sp;
   uint16_t pc;
   uint16_t stack[STACK_SIZE];
+  Type_shift_option shift_option;
 } Memory_ship8;
 
 typedef struct {

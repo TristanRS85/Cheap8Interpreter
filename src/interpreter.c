@@ -118,7 +118,70 @@ void decode_exec(Memory_ship8 *m, Registers *r,
   case 0x0007: // Add NN to VX
     r->V[X] = r->V[X] + NN;
     break;
-  case 0x0008:
+  case 0x0008: // Logical and arithmetic instructions
+    switch (N) {
+    case 0x0000: // Set VX to VY
+      r->V[X] = r->V[Y];
+      break;
+    case 0x0001: // VX = bitwise OR of VX and VY
+      r->V[X] |= r->V[Y];
+      break;
+    case 0x0002: // VX = bitwise OR of VX and VY
+      r->V[X] &= r->V[Y];
+      break;
+    case 0x0003: // VX = bitwise OR of VX and VY
+      r->V[X] ^= r->V[Y];
+      break;
+    case 0x0004: // Add VY to VX (affect the carry flag)
+      int res = r->V[X] + r->V[Y];
+      r->V[X] += r->V[Y];
+      if (res > 255) {
+        r->V[0xF] = 1;
+      } else {
+        r->V[0xF] = 0;
+      }
+      break;
+    case 0x0005: // Sets VX to the result of VX - VY
+      if (r->V[X] >= r->V[Y]) {
+        r->V[0xF] = 1;
+      } else {
+        r->V[0xF] = 0;
+      }
+      r->V[X] = r->V[X] - r->V[Y];
+      break;
+    case 0x0006: // Shift 1 bit to the right
+      if (m->shift_option == ORIGINAL) {
+        r->V[X] = r->V[Y];
+      }
+      bool VF = (r->V[X] & 0x0001) == 1;
+      r->V[X] = r->V[X] >> 1;
+      if (VF) {
+        r->V[0xF] = 1;
+      } else {
+        r->V[0xF] = 0;
+      }
+      break;
+    case 0x0007: // Sets VX to the result of VY - VX
+      if (r->V[Y] >= r->V[X]) {
+        r->V[0xF] = 1;
+      } else {
+        r->V[0xF] = 0;
+      }
+      r->V[X] = r->V[Y] - r->V[X];
+      break;
+    case 0x000E: // Shift 1 bit to the left
+      if (m->shift_option == ORIGINAL) {
+        r->V[X] = r->V[Y];
+      }
+      bool VF2 = (r->V[X] & 0x0080) != 0;
+      r->V[X] = r->V[X] << 1;
+      if (VF) {
+        r->V[0xF] = 1;
+      } else {
+        r->V[0xF] = 0;
+      }
+      break;
+    }
     break;
   case 0x0009: // Skip if VX != VY
     if (r->V[X] != r->V[Y]) {
