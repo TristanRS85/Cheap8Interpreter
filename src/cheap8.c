@@ -41,6 +41,13 @@ void RenderDisplay(SDL_Renderer *renderer,
   }
 }
 
+void update_keypad(bool keypad[16]) {
+  const Uint8 *state = SDL_GetKeyboardState(NULL);
+  for (int i = 0; i < 16; i++) {
+    keypad[i] = state[KEYMAP[i]];
+  }
+}
+
 int main(int argc, char **argv) {
   SDL_Init(SDL_INIT_VIDEO);
 
@@ -55,6 +62,7 @@ int main(int argc, char **argv) {
   Memory_ship8 mem;
   Registers regs = {0};
   mem.shift_option = ORIGINAL;
+  bool keypad[16];
 
   mem_init(&mem);
   mem_load(&mem, IBM_LOGO_ROM, sizeof(IBM_LOGO_ROM));
@@ -87,6 +95,7 @@ int main(int argc, char **argv) {
       if (event.type == SDL_QUIT) {
         running = false;
       }
+      update_keypad(keypad);
     }
 
     while (cpu_accumulator >= cpu_step) {
