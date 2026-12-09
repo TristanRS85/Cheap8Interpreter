@@ -16,7 +16,9 @@ const uint8_t IBM_LOGO_ROM[] = {
 };
 
 void Chip8_Cycle(Memory_ship8 *mem, Registers *regs,
-                 bool display[SCREEN_TALL][SCREEN_WIDE]) {}
+                 bool display[SCREEN_TALL][SCREEN_WIDE]) {
+  decode_exec(mem, regs, display, fetch(mem));
+}
 
 void RenderDisplay(SDL_Renderer *renderer,
                    bool display[SCREEN_TALL][SCREEN_WIDE]) {
@@ -51,7 +53,7 @@ int main(int argc, char **argv) {
   bool screen[SCREEN_TALL][SCREEN_WIDE] = {false};
 
   Memory_ship8 mem;
-  Registers regs;
+  Registers regs = {0};
 
   mem_init(&mem);
   mem_load(&mem, IBM_LOGO_ROM, sizeof(IBM_LOGO_ROM));
@@ -59,8 +61,8 @@ int main(int argc, char **argv) {
   bool running = true;
   SDL_Event event;
 
-  const double cpu_step = 1.0 / CPU_HZ;     // ~0.001428 seconds per instruction
-  const double timer_step = 1.0 / TIMER_HZ; // ~0.016667 seconds per frame/tick
+  const double cpu_step = 1.0 / CPU_HZ;
+  const double timer_step = 1.0 / TIMER_HZ;
 
   uint64_t perf_freq = SDL_GetPerformanceFrequency();
   uint64_t last_time = SDL_GetPerformanceCounter();

@@ -1,4 +1,5 @@
 #include "interpreter.h"
+#include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
 
@@ -58,21 +59,38 @@ void mem_init(Memory_ship8 *m) {
   for (int i = 0; i < MEM_SIZE; i++) {
     m->mem[i] = 0x00;
   }
+  m->pc = 0x0200;
+}
+
+void clear_screen(bool display[SCREEN_TALL][SCREEN_WIDE]) {
+  for (int i = 0; i < SCREEN_TALL; i++) {
+    for (int j = 0; j < SCREEN_WIDE; j++) {
+      display[i][j] = false;
+    }
+  }
 }
 
 void decode_exec(Memory_ship8 *m, Registers *r,
                  bool display[SCREEN_TALL][SCREEN_WIDE], uint16_t instr) {
-  uint8_t type = instr >> 12;
-  uint8_t X = (instr << 4) >> 12;
-  uint8_t Y = (instr << 8) >> 12;
-  uint8_t N = (instr & 0x000F);
-  uint8_t NN = (instr & 0x00FF);
-  uint8_t NNN = (instr & 0x0FFF);
+  uint8_t type = (instr & 0xF000) >> 12;
+  uint8_t X = (instr & 0x0F00) >> 8;
+  uint8_t Y = (instr & 0x00F0) >> 4;
+  uint8_t N = instr & 0x000F;
+  uint8_t NN = instr & 0x00FF;
+  uint16_t NNN = instr & 0x0FFF;
 
   switch (type) {
   case 0x0000:
+    switch (NNN) {
+    case 0x00EE:
+      break;
+    case 0x00E0:
+      clear_screen(display);
+      break;
+    }
     break;
   case 0x0001:
+    m->pc = NNN;
     break;
   case 0x0002:
     break;
@@ -83,20 +101,46 @@ void decode_exec(Memory_ship8 *m, Registers *r,
   case 0x0005:
     break;
   case 0x0006:
+    r->V[X] = NN;
     break;
   case 0x0007:
+    r->V[X] = r->V[X] + NN;
     break;
   case 0x0008:
     break;
   case 0x0009:
     break;
   case 0x000A:
+    r->I = NNN;
     break;
   case 0x000B:
     break;
   case 0x000C:
     break;
   case 0x000D:
+    uint8_t x0 = r->V[X] % SCREEN_WIDE;
+    uint8_t y0 = r->V[Y] % SCREEN_TALL;
+    r->V[0xF] = 0;
+
+    for (int i = 0; i < N; i++) {
+      int NY = y0 + i;
+      if (NY >= SCREEN_TALL)
+        break;
+
+      uint8_t byte = m->mem[r->I + i];
+
+      for (int bit = 0; bit < 8; bit++) {
+        int NX = x0 + bit;
+        if (NX >= SCREEN_WIDE)
+          break;
+
+        if (byte & (0x80 >> bit)) {
+          if (display[NY][NX])
+            r->V[0xF] = 1;
+          display[NY][NX] ^= true;
+        }
+      }
+    }
     break;
   case 0x000E:
     break;
