@@ -188,12 +188,16 @@ void decode_exec(Memory_ship8 *m, Registers *r,
       m->pc += 2;
     }
     break;
-  case 0x000A:
+  case 0x000A: // Sets the index register I to the value NNN
     r->I = NNN;
     break;
-  case 0x000B:
+  case 0x000B: // Jump to the address NNN plus the value in the register V0
+    m->pc = NNN + r->V[0];
     break;
   case 0x000C:
+    uint8_t rand;
+    getrandom(&rand, 1, 0);
+    r->V[X] = rand & NN;
     break;
   case 0x000D:
     uint8_t x0 = r->V[X] % SCREEN_WIDE;
