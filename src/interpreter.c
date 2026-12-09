@@ -1,4 +1,5 @@
 #include "interpreter.h"
+#include <stdbool.h>
 
 /*
   Pop and retrun the value at the top of the stack
@@ -53,10 +54,11 @@ void mem_dump(Memory_ship8 *m) {
 }
 
 void mem_init(Memory_ship8 *m) {
-  for (int i = 0; i < MEM_SIZE; i++) {
-    m->mem[i] = 0x00;
-  }
+  memset(m->mem, 0, MEM_SIZE);
+  memcpy(&m->mem[FONT_START], FONT, sizeof(FONT));
   m->pc = 0x0200;
+  m->delayTimer = 0;
+  m->soundTimer = 0;
 }
 
 void clear_screen(bool display[SCREEN_TALL][SCREEN_WIDE]) {
@@ -249,17 +251,51 @@ void decode_exec(Memory_ship8 *m, Registers *r,
     case 0x0018: // Sets the sound timer to the value in VX
       m->soundTimer = r->V[X];
       break;
-    case 0x001E:
+    case 0x001E: // Register I will get the value in VX added to it
+      int res = r->V[X] + r->I;
+      r->I += r->V[X];
+      if (res > 255) {
+        r->V[0xF] = 1;
+      } else {
+        r->V[0xF] = 0;
+      }
       break;
-    case 0x000A:
+    case 0x000A: // Block execution if no key is pressed if a key is pressed put
+                 // its value to VX
+      bool is_pressed = false;
+      uint8_t key = 0x0;
+      for (int i = 0; i < 16; i++) {
+        if (keypad[i]) {
+          is_pressed = true;
+          r->V[X] = i;
+          break;
+        }
+      }
+      if (!is_pressed) {
+        m->pc -= 2;
+      }
       break;
-    case 0x0029:
+    case 0x0029: // I is set to the address of the hexadecimal character in VX
+      r->I = FONT_START + (r->V[X] & 0x0F) * 5;
       break;
-    case 0x0033:
+    case 0x0033: // Hundreds, dozens, unity from VX to I, I+1, I+2
+      uint8_t value = r->V[X];
+      m->mem[(r->I + 0) % MEM_SIZE] = value / 100;
+      m->mem[(r->I + 1) % MEM_SIZE] = (value / 10) % 10;
+      m->mem[(r->I + 2) % MEM_SIZE] = value % 10;
       break;
-    case 0x0055:
+    case 0x55: // Store V0..VX in memory starting from I
+      for (int i = 0; i <= X; i++) {
+        m->mem[(r->I + i) % MEM_SIZE] = r->V[i];
+      }
+      r->I += X + 1;
       break;
-    case 0x0065:
+
+    case 0x65: // Load V0..VX from memory starting from I
+      for (int i = 0; i <= X; i++) {
+        r->V[i] = m->mem[(r->I + i) % MEM_SIZE];
+      }
+      r->I += X + 1;
       break;
     }
     break;
