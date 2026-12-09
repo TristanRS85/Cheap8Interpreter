@@ -97,21 +97,33 @@ void decode_exec(Memory_ship8 *m, Registers *r,
     push(m, m->pc);
     m->pc = NNN;
     break;
-  case 0x0003:
+  case 0x0003: // Skip if VX = NN
+    if (r->V[X] == NN) {
+      m->pc += 2;
+    }
     break;
-  case 0x0004:
+  case 0x0004: // Skip if VX != NN
+    if (r->V[X] != NN) {
+      m->pc += 2;
+    }
     break;
-  case 0x0005:
+  case 0x0005: // Skip if VX = VY
+    if (r->V[X] == r->V[Y]) {
+      m->pc += 2;
+    }
     break;
-  case 0x0006:
+  case 0x0006: // Set VX to NN
     r->V[X] = NN;
     break;
-  case 0x0007:
+  case 0x0007: // Add NN to VX
     r->V[X] = r->V[X] + NN;
     break;
   case 0x0008:
     break;
-  case 0x0009:
+  case 0x0009: // Skip if VX != VY
+    if (r->V[X] != r->V[Y]) {
+      m->pc += 2;
+    }
     break;
   case 0x000A:
     r->I = NNN;
