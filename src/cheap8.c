@@ -1,5 +1,4 @@
 #include "cheap8.h"
-#include <stdbool.h>
 
 const uint8_t IBM_LOGO_ROM[] = {
     0x00, 0xe0, 0xa2, 0x2a, 0x60, 0x0c, 0x61, 0x08, 0xd0, 0x1f, 0x70, 0x09,
@@ -16,8 +15,8 @@ const uint8_t IBM_LOGO_ROM[] = {
 };
 
 void Chip8_Cycle(Memory_ship8 *mem, Registers *regs,
-                 bool display[SCREEN_TALL][SCREEN_WIDE]) {
-  decode_exec(mem, regs, display, fetch(mem));
+                 bool display[SCREEN_TALL][SCREEN_WIDE], bool keypad[16]) {
+  decode_exec(mem, regs, display, keypad, fetch(mem));
 }
 
 void RenderDisplay(SDL_Renderer *renderer,
@@ -99,7 +98,7 @@ int main(int argc, char **argv) {
     }
 
     while (cpu_accumulator >= cpu_step) {
-      Chip8_Cycle(&mem, &regs, screen);
+      Chip8_Cycle(&mem, &regs, screen, keypad);
       cpu_accumulator -= cpu_step;
     }
 

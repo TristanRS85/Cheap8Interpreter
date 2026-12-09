@@ -1,7 +1,4 @@
 #include "interpreter.h"
-#include <stdbool.h>
-#include <stdint.h>
-#include <stdio.h>
 
 /*
   Pop and retrun the value at the top of the stack
@@ -71,7 +68,8 @@ void clear_screen(bool display[SCREEN_TALL][SCREEN_WIDE]) {
 }
 
 void decode_exec(Memory_ship8 *m, Registers *r,
-                 bool display[SCREEN_TALL][SCREEN_WIDE], uint16_t instr) {
+                 bool display[SCREEN_TALL][SCREEN_WIDE], bool keypad[16],
+                 uint16_t instr) {
   uint8_t type = (instr & 0xF000) >> 12;
   uint8_t X = (instr & 0x0F00) >> 8;
   uint8_t Y = (instr & 0x00F0) >> 4;
@@ -225,6 +223,20 @@ void decode_exec(Memory_ship8 *m, Registers *r,
     }
     break;
   case 0x000E:
+    switch (NN) {
+    case 0x009E: // Skip one instruction if the key corresponding to the value
+                 // in VX is pressed
+      if (keypad[r->V[X]]) {
+        m->pc += 2;
+      }
+      break;
+    case 0x00A1: // Skips if the key corresponding to the value in VX is not
+                 // pressed
+      if (!keypad[r->V[X]]) {
+        m->pc += 2;
+      }
+      break;
+    }
     break;
   case 0x000F:
     break;

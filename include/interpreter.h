@@ -52,7 +52,8 @@ void mem_load(Memory_ship8 *m, const uint8_t *prog, size_t size);
 void mem_dump(Memory_ship8 *m);
 void mem_init(Memory_ship8 *m);
 void decode_exec(Memory_ship8 *m, Registers *r,
-                 bool display[SCREEN_TALL][SCREEN_WIDE], uint16_t instr);
+                 bool display[SCREEN_TALL][SCREEN_WIDE], bool keypad[16],
+                 uint16_t instr);
 uint16_t fetch(Memory_ship8 *m);
 
 #endif /* INTERPRETER_H */
