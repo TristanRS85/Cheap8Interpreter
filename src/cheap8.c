@@ -19,6 +19,32 @@ void Chip8_Cycle(Memory_ship8 *mem, Registers *regs,
   decode_exec(mem, regs, display, keypad, fetch(mem));
 }
 
+long mem_load_file(Memory_ship8 *m, const char *path) {
+  FILE *f = fopen(path, "rb"); // "rb" : mode binaire
+  if (!f) {
+    perror(path);
+    return -1;
+  }
+
+  size_t max = MEM_SIZE - 0x200; // 3584 octets max
+  size_t n = fread(&m->mem[0x200], 1, max, f);
+
+  if (ferror(f)) {
+    perror("fread");
+    fclose(f);
+    return -1;
+  }
+
+  if (n == max && fgetc(f) != EOF) {
+    fprintf(stderr, "ROM too large (max %zu octets)\n", max);
+    fclose(f);
+    return -1;
+  }
+
+  fclose(f);
+  return (long)n;
+}
+
 void RenderDisplay(SDL_Renderer *renderer,
                    bool display[SCREEN_TALL][SCREEN_WIDE]) {
   SDL_SetRenderDrawColor(renderer, 15, 15, 15, 255);
@@ -62,6 +88,11 @@ void update_keypad(bool keypad[16]) {
 }
 
 int main(int argc, char **argv) {
+  if (argc < 2) {
+    fprintf(stderr, "Usage: %s <rom.ch8>\n", argv[0]);
+    return 1;
+  }
+
   SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO);
 
   BeepState beep = {0};
@@ -93,7 +124,11 @@ int main(int argc, char **argv) {
   bool keypad[16] = {false};
 
   mem_init(&mem);
-  mem_load(&mem, IBM_LOGO_ROM, sizeof(IBM_LOGO_ROM));
+
+  if (mem_load_file(&mem, argv[1]) < 0) {
+    SDL_Quit();
+    return 1;
+  }
 
   bool running = true;
   SDL_Event event;

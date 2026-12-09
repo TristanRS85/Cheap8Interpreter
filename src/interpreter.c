@@ -59,6 +59,7 @@ void mem_init(Memory_ship8 *m) {
   m->pc = 0x0200;
   m->delayTimer = 0;
   m->soundTimer = 0;
+  m->sp = 0;
 }
 
 void clear_screen(bool display[SCREEN_TALL][SCREEN_WIDE]) {
@@ -175,7 +176,7 @@ void decode_exec(Memory_ship8 *m, Registers *r,
       }
       bool VF2 = (r->V[X] & 0x0080) != 0;
       r->V[X] = r->V[X] << 1;
-      if (VF) {
+      if (VF2) {
         r->V[0xF] = 1;
       } else {
         r->V[0xF] = 0;
@@ -252,12 +253,9 @@ void decode_exec(Memory_ship8 *m, Registers *r,
       m->soundTimer = r->V[X];
       break;
     case 0x001E: // Register I will get the value in VX added to it
-      int res = r->V[X] + r->I;
       r->I += r->V[X];
-      if (res > 255) {
+      if (r->I > 0x0FFF) {
         r->V[0xF] = 1;
-      } else {
-        r->V[0xF] = 0;
       }
       break;
     case 0x000A: // Block execution if no key is pressed if a key is pressed put
@@ -288,14 +286,12 @@ void decode_exec(Memory_ship8 *m, Registers *r,
       for (int i = 0; i <= X; i++) {
         m->mem[(r->I + i) % MEM_SIZE] = r->V[i];
       }
-      r->I += X + 1;
       break;
 
     case 0x65: // Load V0..VX from memory starting from I
       for (int i = 0; i <= X; i++) {
         r->V[i] = m->mem[(r->I + i) % MEM_SIZE];
       }
-      r->I += X + 1;
       break;
     }
     break;
