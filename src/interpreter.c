@@ -143,12 +143,9 @@ void decode_exec(Memory_ship8 *m, Registers *r,
       }
       break;
     case 0x0005: // Sets VX to the result of VX - VY
-      if (r->V[X] >= r->V[Y]) {
-        r->V[0xF] = 1;
-      } else {
-        r->V[0xF] = 0;
-      }
-      r->V[X] = r->V[X] - r->V[Y];
+      uint8_t vx = r->V[X], vy = r->V[Y];
+      r->V[X] = vx - vy;
+      r->V[0xF] = (vx >= vy);
       break;
     case 0x0006: // Shift 1 bit to the right
       if (m->shift_option == ORIGINAL) {
@@ -163,12 +160,9 @@ void decode_exec(Memory_ship8 *m, Registers *r,
       }
       break;
     case 0x0007: // Sets VX to the result of VY - VX
-      if (r->V[Y] >= r->V[X]) {
-        r->V[0xF] = 1;
-      } else {
-        r->V[0xF] = 0;
-      }
-      r->V[X] = r->V[Y] - r->V[X];
+      uint8_t vx2 = r->V[X], vy2 = r->V[Y];
+      r->V[X] = vy2 - vx2;
+      r->V[0xF] = (vy2 >= vx2);
       break;
     case 0x000E: // Shift 1 bit to the left
       if (m->shift_option == ORIGINAL) {
